@@ -4,6 +4,10 @@ Choose which Claude Code or Codex account to use for each project. Open work and
 
 Shellroost is an early desktop prototype. Linux has a local smoke test. Windows and macOS builds need verification.
 
+## Preview builds
+
+Download an archive for your OS from [Releases](https://github.com/smmariquit/shellroost/releases). Extract the whole archive before running Shellroost. The app uses your existing Claude Code or Codex CLI. These preview builds are unsigned. If your OS blocks the app, use the source instructions below.
+
 ## Run locally
 
 Install Node.js 22.12 or later and at least one of the two CLIs. On Linux, building node-pty requires Python, make and a C++ compiler.
