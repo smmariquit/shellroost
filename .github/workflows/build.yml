@@ -1,0 +1,45 @@
+name: Desktop
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke
+      - run: npm run package
+      - shell: bash
+        run: tar -czf Shellroost-${{ matrix.os }}.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shellroost-${{ matrix.os }}
+          path: '*.tar.gz'
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$GITHUB_REF_NAME" *.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}

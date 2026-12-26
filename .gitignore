@@ -1,0 +1,7 @@
+node_modules/
+dist/
+CLAUDE.local.md
+*.tar.gz
+.env*
+*.log
+.DS_Store

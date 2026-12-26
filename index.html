@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+  <title>Shellroost</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <aside>
+      <header><b aria-hidden="true">❯</b>Shellroost</header>
+      <div class="row">
+        <strong>Projects</strong
+        ><button id="folder" aria-label="Add project folder" title="Add project folder">＋</button>
+      </div>
+      <input type="search" id="search" placeholder="Find a project" aria-label="Find a project" />
+      <nav aria-label="Projects"></nav>
+    </aside>
+    <main>
+      <h1></h1>
+      <div id="path"></div>
+      <section>
+        <div class="row">
+          <h2>Accounts</h2>
+          <button id="add">＋ Add account</button>
+        </div>
+        <div id="list"></div>
+      </section>
+      <footer>
+        <p id="notice" role="status"></p>
+        <button id="run">Open terminal ↗</button>
+      </footer>
+    </main>
+    <dialog>
+      <form>
+        <h2>Add account</h2>
+        <label
+          >Agent<select id="agent">
+            <option value="codex">Codex</option>
+            <option value="claude">Claude Code</option>
+          </select></label
+        >
+        <label>Profile name<input required maxlength="32" id="name" placeholder="work" /></label>
+        <p>Choose a local name. You’ll sign in through the agent’s CLI.</p>
+        <p id="error" role="alert"></p>
+        <div class="row">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary">Create profile</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="ui.js"></script>
+  </body>
+</html>
