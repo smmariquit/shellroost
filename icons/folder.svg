@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <g data-part="folder">
+    <g data-part="paper-sheet">
+      <rect data-part="paper" x="4" y="3" width="16" height="15" rx="2" fill="#65766F" />
+      <rect data-part="line-long" x="6" y="4.5" width="12" height="1.5" rx="0.75" fill="#ABBCB3" />
+      <rect data-part="line-short" x="6" y="7" width="6" height="1.5" rx="0.75" fill="#ABBCB3" />
+    </g>
+    <g data-part="folder-front">
+      <rect data-part="body" x="2" y="11" width="20" height="10" rx="2" fill="#ABBCB3" />
+      <path data-part="tab" d="M12.4242 9.00772C12.7802 8.38457 13.4429 8 14.1606 8H20C21.1046 8 22 8.89543 22 10V13C22 14.1046 21.1046 15 20 15H12.4464C10.9107 15 9.94798 13.341 10.7099 12.0077L12.4242 9.00772Z" fill="#ABBCB3" />
+    </g>
+  </g>
+</svg>

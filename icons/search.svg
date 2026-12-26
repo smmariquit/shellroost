@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <g data-part="search">
+    <g data-part="search-handle">
+      <rect data-part="handle" x="13.7678" y="12" width="10.0545" height="2.5" rx="1.25" transform="rotate(45 13.7678 12)" fill="#ABBCB3" />
+    </g>
+    <circle data-part="rim" cx="9.5" cy="9.5" r="6.5" fill="#ABBCB3" />
+    <circle data-part="lens" cx="9.5" cy="9.5" r="4.5" fill="#65766F" />
+    <defs>
+      <clipPath id="search-lens" clipPathUnits="userSpaceOnUse">
+        <circle cx="9.5" cy="9.5" r="4.5" />
+      </clipPath>
+    </defs>
+    <g clip-path="url(#search-lens)">
+      <path data-part="lens-reflection" d="M6 14L11 5H13L8 14Z" fill="#EDEDED" opacity="0" />
+    </g>
+  </g>
+</svg>

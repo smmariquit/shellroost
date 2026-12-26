@@ -3,6 +3,16 @@
 }
 :root {
   color-scheme: dark;
+  --radius: 8px;
+  --space: 8px;
+  --warning: #ffb38e;
+  --inverse: #142411;
+  --text: #f3f6ee;
+  --selected: #253328;
+  --hover: #303932;
+  --surface: #1d2421;
+  --canvas: #141918;
+  --panel: #101413;
   --accent: #c6f796;
   --line: #323b37;
   --muted: #acbab1;
@@ -12,8 +22,8 @@ body {
   display: grid;
   grid-template-columns: clamp(220px, 26vw, 320px) 1fr;
   height: 100vh;
-  background: #141918;
-  color: #f3f6ee;
+  background: var(--canvas);
+  color: var(--text);
   font: 15px/1.45 system-ui;
 }
 aside,
@@ -25,20 +35,17 @@ main {
 }
 aside {
   padding: 24px 16px 0;
-  background: #101413;
+  background: var(--panel);
   border-right: 1px solid var(--line);
 }
 header {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 18px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.7px;
   margin: 0 8px 32px;
-}
-b {
-  font: bold italic 30px monospace;
-  color: var(--accent);
-  letter-spacing: -1px;
 }
 .row,
 footer {
@@ -56,24 +63,24 @@ select {
   font: inherit;
   color: inherit;
   border: 1px solid var(--line);
-  background: #1d2421;
+  background: var(--surface);
   padding: 9px 13px;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 button {
   cursor: pointer;
   font-weight: 500;
 }
 button:hover {
-  background: #303932;
+  background-color: var(--hover);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 ::selection {
-  background: #c6f796;
-  color: #101413;
+  background: var(--accent);
+  color: var(--panel);
 }
 input,
 select {
@@ -107,7 +114,7 @@ nav button {
 }
 nav [aria-current='true'] {
   color: var(--accent);
-  background: #253328;
+  background-color: var(--selected);
 }
 main {
   padding: clamp(24px, 5vw, 72px);
@@ -139,9 +146,9 @@ h2 {
 article {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space);
   border-bottom: 1px solid var(--line);
-  padding: 6px 0;
+  padding: 4px 0;
 }
 article button {
   background: none;
@@ -156,7 +163,7 @@ article button:first-child {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: 12px;
+  padding: 9px 12px;
 }
 span {
   display: grid;
@@ -164,13 +171,13 @@ span {
   font: 700 20px monospace;
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: #303e46;
   color: #b7ddff;
 }
 .claude {
   background: #482f25;
-  color: #ffb38e;
+  color: var(--warning);
 }
 small {
   display: block;
@@ -179,7 +186,7 @@ small {
   font-weight: 400;
 }
 [aria-pressed='true'] {
-  background: #253328;
+  background-color: var(--selected);
   box-shadow: inset 0 0 0 1px #739262;
 }
 [aria-pressed='true']:after {
@@ -199,14 +206,14 @@ p {
 #run,
 .primary {
   background: var(--accent);
-  color: #142411;
+  color: var(--inverse);
   font-weight: 650;
   padding: 13px 20px;
   white-space: nowrap;
 }
 #run:hover,
 .primary:hover {
-  background: #defec1;
+  background-color: #defec1;
 }
 button:disabled {
   opacity: 0.5;
@@ -232,21 +239,68 @@ select {
 }
 #error,
 .error {
-  color: #ffb38e;
-}
-header {
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.7px;
+  color: var(--warning);
 }
 header b {
   font: 800 22px monospace;
   background: var(--accent);
-  color: #142411;
+  color: var(--inverse);
   width: 34px;
   height: 34px;
   display: grid;
   place-items: center;
   border-radius: 11px 11px 11px 2px;
   box-shadow: -4px 4px #54816a;
+}
+
+#search,
+nav button,
+article button:last-child,
+#run {
+  background-repeat: no-repeat;
+  background-size: 19px;
+  background-position: 12px center;
+  padding-left: 39px;
+}
+#search {
+  background-image: url('icons/search.svg');
+}
+nav button {
+  background-image: url('icons/folder.svg');
+}
+article button:last-child {
+  background-image: url('icons/key.svg');
+  white-space: nowrap;
+}
+#run {
+  background-image: url('icons/terminal.svg');
+  background-size: 23px;
+  padding-left: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  dialog[open] {
+    animation: enter 170ms ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0.5;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (max-height: 620px) {
+  main {
+    padding-block: 20px;
+  }
+  section {
+    margin-block: 16px 8px;
+  }
+  footer {
+    padding-top: 8px;
+  }
 }

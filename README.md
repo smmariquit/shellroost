@@ -36,3 +36,5 @@ Pull requests and pushes to main build on Linux, macOS and Windows. A version ta
 ## License
 
 Shellroost uses the MIT license. The provider CLIs are installed separately.
+
+The interface adapts [Shipbits Mono icons](https://github.com/cadornajansen/shipbits) for project folders, search, sign-in and terminal actions. Their [MIT notice](icons/LICENSE) is included.
