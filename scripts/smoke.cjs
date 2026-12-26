@@ -48,7 +48,9 @@ app
     assert.equal(terminals.length, 2)
     for (const win of terminals)
       await until(() =>
-        win.webContents.executeJavaScript("document.body.innerText.includes('READY')"),
+        win.webContents.executeJavaScript(
+          "typeof term !== 'undefined' && term.buffer.active.getLine(0)?.translateToString(true) === 'READY'",
+        ),
       )
     assert.deepEqual(
       fs.readFileSync(path.join(tmp, 'log'), 'utf8').trim().split('\n'),
