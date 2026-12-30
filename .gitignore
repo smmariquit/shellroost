@@ -5,3 +5,6 @@ CLAUDE.local.md
 .env*
 *.log
 .DS_Store
+
+Shellroost-*.zip
+SHA256SUMS

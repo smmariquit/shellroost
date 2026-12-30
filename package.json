@@ -1,14 +1,15 @@
 {
   "name": "shellroost",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "package": "electron-packager . Shellroost --out=dist --ignore=\"^/(dist|[.]git|CLAUDE[.]local|scripts|profiles[.]test)\" --overwrite",
+    "package": "node scripts/package.mjs",
     "smoke": "electron scripts/smoke.cjs",
-    "check": "prettier --check . && node --test"
+    "check": "prettier --check . && node --test",
+    "smoke:package": "electron scripts/smoke.cjs --packaged"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
@@ -22,5 +23,12 @@
   },
   "productName": "Shellroost",
   "license": "MIT",
-  "description": "Choose a coding agent account for each project."
+  "description": "Choose a coding agent account for each project.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/smmariquit/shellroost.git"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }
