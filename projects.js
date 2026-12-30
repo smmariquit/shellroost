@@ -46,6 +46,14 @@ function loadProjects(home, file) {
   } catch (error) {
     warnings.push(error.message)
   }
+  for (const [label, entries] of Map.groupBy(projects, ([, name]) => name)) {
+    if (entries.length < 2) continue
+    const parents = entries.map(([dir]) => path.basename(path.dirname(dir)))
+    const distinct = new Set(parents).size === entries.length && !parents.includes('')
+    entries.forEach(([dir], i) =>
+      projects.set(dir, label + ' (' + (distinct ? parents[i] : dir) + ')'),
+    )
+  }
   return { projects, imported, warning: warnings.join(' ') }
 }
 

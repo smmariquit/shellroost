@@ -55,3 +55,20 @@ test('invalid saved data cannot block startup or be overwritten', (t) => {
     assert.equal(fs.readFileSync(file, 'utf8'), text)
   }
 })
+
+test('projects with matching names show their parent paths', (t) => {
+  const { home, file } = setup(t)
+  const dirs = ['a', 'b'].map((name) => path.join(home, name, 'app'))
+  for (const dir of dirs) saveFolder(file, dir, true)
+  const { projects } = loadProjects(home, file)
+  for (const dir of dirs)
+    assert.equal(projects.get(dir), 'app (' + path.basename(path.dirname(dir)) + ')')
+})
+
+test('matching parents fall back to distinct full folder paths', (t) => {
+  const { home, file } = setup(t)
+  const dirs = ['work', 'personal'].map((name) => path.join(home, name, 'dev', 'app'))
+  for (const dir of dirs) saveFolder(file, dir, true)
+  const { projects } = loadProjects(home, file)
+  for (const dir of dirs) assert.equal(projects.get(dir), 'app (' + dir + ')')
+})

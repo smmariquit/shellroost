@@ -11,11 +11,12 @@ npm run check
 npm run smoke
 npm run package
 npm run smoke:package
+npm run smoke:launch
 ```
 
 The first command checks formatting and runs the Node tests. The smoke tests open Electron windows with temporary projects and fake CLIs. They exercise concurrent sessions and check that each CLI opens in the right folder. On headless Linux, prefix each smoke command with `xvfb-run -a`.
 
-The packager writes to `dist/`. The second smoke test loads the packaged `app.asar` with the development Electron executable. It checks the bundled modules and renderer files. Test OS launch behavior and real provider sign-in separately.
+The packager writes to `dist/`. The second smoke test loads the packaged `app.asar` with the development Electron executable. It checks the bundled modules and renderer files. The last test starts the native executable and checks that its dashboard loads. Keep real account testing separate.
 
 ## Where to make changes
 
@@ -28,5 +29,5 @@ The packager writes to `dist/`. The second smoke test loads the packaged `app.as
 
 1. Update the package and lockfile version together with `npm version minor --no-git-tag-version` or use `patch` for a fix. Update the release notes.
 2. Push the reviewed commit to main and wait for the Desktop checks. Review the security scans.
-3. Tag that commit with the exact package version prefixed by `v` and push the tag. The workflow rebuilds each target and publishes a prerelease only after every platform passes.
-4. Download the three archives and `SHA256SUMS`. Verify the hashes and inspect the extracted app on each available OS. Record any untested platforms or login flows in the release notes.
+3. Tag that commit with the exact package version prefixed by `v` and push the tag. The workflow attests the archive hashes after every build passes. It then publishes a prerelease.
+4. Download the three archives and `SHA256SUMS`. Verify the hashes and [attestations](SECURITY.md#check-a-download). Inspect the extracted app on each available OS. Record any untested platforms or login flows in the release notes.

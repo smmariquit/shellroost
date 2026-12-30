@@ -2,7 +2,7 @@ const { app, BrowserWindow, dialog, session } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const pty = require('node-pty')
-const { profile, accounts, launch } = require('./profiles')
+const { profile, accounts, discover, launch } = require('./profiles')
 const { loadProjects, saveFolder, checkProject } = require('./projects')
 const { cliPath, command } = require('./cli')
 
@@ -52,13 +52,15 @@ function notify() {
 }
 
 function state() {
+  const codex = discover(home, 'codex')
+  const claude = discover(home, 'claude')
   return {
     projects: [...library.projects],
     imported: [...library.imported],
-    warning: library.warning,
+    warning: [library.warning, codex.warning, claude.warning].filter(Boolean).join(' '),
     sessions: running(),
-    codex: accounts(home, 'codex'),
-    claude: accounts(home, 'claude'),
+    codex: codex.names,
+    claude: claude.names,
     binaries: {
       codex: cliPath(home, 'codex', { ...process.env }),
       claude: cliPath(home, 'claude', { ...process.env }),

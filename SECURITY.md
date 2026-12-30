@@ -20,3 +20,11 @@ Shellroost selects a CLI configuration directory for each process. A session run
 ## Check a download
 
 Compare the downloaded archive with the checksum published on the same GitHub release. This detects a damaged or mismatched download. Anyone who can replace both files can also change the checksum. The desktop builds are unsigned.
+
+Starting with v0.2.1, GitHub Actions generates a build attestation for each archive. With GitHub CLI installed, run the following command in the download directory. Replace the filename and tag with the ones you downloaded.
+
+```sh
+gh attestation verify Shellroost-linux-x64.tar.gz --repo smmariquit/shellroost --signer-workflow smmariquit/shellroost/.github/workflows/build.yml --source-ref refs/tags/v0.2.1
+```
+
+This checks that GitHub recorded the archive digest for the specified release workflow and tag. Your OS may still warn about an unsigned application.

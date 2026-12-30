@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
-const { profile, accounts, launch } = require('./profiles')
+const { profile, accounts, discover, launch } = require('./profiles')
 test('names must be portable and stay under the selected root', () => {
   for (const name of [
     '',
@@ -78,4 +78,20 @@ test('named accounts ignore files and links to other directories', (t) => {
   assert.deepEqual(accounts(home, 'claude'), ['default', 'work'])
   assert.throws(() => launch(home, 'claude', 'alias', false, {}), /existing/)
   assert.deepEqual(launch(home, 'claude', 'work', true, {}).args, ['auth', 'login'])
+})
+
+test('an unreadable accounts root leaves default and the other provider usable', (t) => {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'profiles-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  fs.writeFileSync(path.join(home, '.claude-accounts'), 'preserve')
+  const claude = discover(home, 'claude')
+  assert.deepEqual(claude.names, ['default'])
+  assert.match(claude.warning, /Cannot list claude profiles/)
+  assert.deepEqual(discover(home, 'codex'), { names: ['default'] })
+  assert.equal(
+    launch(home, 'claude', 'default', false, {}).env.CLAUDE_CONFIG_DIR,
+    path.join(home, '.claude'),
+  )
+  assert.throws(() => launch(home, 'claude', 'work', false, {}))
+  assert.equal(fs.readFileSync(path.join(home, '.claude-accounts'), 'utf8'), 'preserve')
 })

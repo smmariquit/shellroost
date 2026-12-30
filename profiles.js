@@ -37,10 +37,19 @@ function accounts(home, agent) {
   ]
 }
 
+function discover(home, agent) {
+  try {
+    return { names: accounts(home, agent) }
+  } catch (error) {
+    return { names: ['default'], warning: 'Cannot list ' + agent + ' profiles. ' + error.message }
+  }
+}
+
 function launch(home, agent, name, login, base) {
   if (typeof login !== 'boolean') throw Error('Invalid launch request.')
   const dir = profile(home, agent, name)
-  if (!accounts(home, agent).includes(name)) throw Error('Select an existing profile.')
+  if (name !== 'default' && !accounts(home, agent).includes(name))
+    throw Error('Select an existing profile.')
   const env = { ...base }
   for (const key of Object.keys(env))
     if (
@@ -55,4 +64,4 @@ function launch(home, agent, name, login, base) {
   if (login) args.push(...(agent === 'codex' ? ['login'] : ['auth', 'login']))
   return { env, args }
 }
-module.exports = { profile, accounts, launch }
+module.exports = { profile, accounts, discover, launch }

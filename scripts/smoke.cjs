@@ -8,8 +8,13 @@ const project = path.join(tmp, 'project with spaces')
 app.setPath('home', tmp)
 app.setPath('userData', tmp)
 fs.mkdirSync(project)
+const other = path.join(tmp, 'other')
+fs.mkdirSync(other)
 fs.mkdirSync(path.join(tmp, '.config/cs'), { recursive: true })
-fs.writeFileSync(path.join(tmp, '.config/cs/projects.tsv'), 'sample\t' + project + '\t-\n')
+fs.writeFileSync(
+  path.join(tmp, '.config/cs/projects.tsv'),
+  'other\t' + other + '\t-\nsample\t' + project + '\t-\n',
+)
 const windows = process.platform === 'win32'
 for (const [agent, variable] of [
   ['codex', 'CODEX_HOME'],
@@ -57,6 +62,11 @@ async function smoke() {
   assert.match((await js("cs.desk('unknown')")).error, /Unknown/)
   await js("localStorage.setItem(dir, '{'); select(dir)")
   assert.equal(await js("document.querySelector('#run').disabled"), true)
+  await js(`const search = document.querySelector('#search')
+    search.value='WITH SPACES'
+    search.dispatchEvent(new Event('input'))
+    search.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'}))`)
+  assert.equal(await js('dir'), project)
   const log = path.join(project, 'log')
   for (const name of ['work', 'personal']) {
     await js(`document.querySelector('#add').click()
@@ -95,8 +105,12 @@ async function smoke() {
     )
   }
   await until(() => js("document.querySelector('#running').hidden"))
-  await js("document.querySelector('#refresh').click()")
+  assert.equal(await js("localStorage.getItem('lastProject')"), project)
+  const loaded = new Promise((resolve) => w.once('did-finish-load', resolve))
+  w.reload()
+  await loaded
   await until(() => js("choice?.name === 'personal'"))
+  assert.equal(await js('dir'), project)
   dialog.showOpenDialog = async () => ({ filePaths: [tmp] })
   await js("document.querySelector('#folder').click()")
   await until(() => js("!document.querySelector('#forget').hidden"))

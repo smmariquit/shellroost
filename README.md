@@ -11,17 +11,17 @@ Use a different Codex or Claude Code profile for each project. Keep a work termi
 Install [Codex](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart) first. Shellroost uses the CLI on your computer.
 
 1. Download the archive for your OS and CPU from [Releases](https://github.com/smmariquit/shellroost/releases). Choose `linux` for Linux, `darwin` for macOS or `win32` for Windows.
-2. Compare the archive’s SHA-256 hash with its entry in `SHA256SUMS`. On Linux use `sha256sum FILE`, on macOS use `shasum -a 256 FILE`, and in PowerShell use `Get-FileHash FILE`. Replace `FILE` with the archive name.
+2. Compare the archive’s SHA-256 hash with its entry in `SHA256SUMS`. On Linux use `sha256sum FILE`, on macOS use `shasum -a 256 FILE`, and in PowerShell use `Get-FileHash FILE`. Replace `FILE` with the archive name. You can also [verify the build with GitHub CLI](SECURITY.md#check-a-download).
 3. Extract the whole archive and open Shellroost. The builds are unsigned. If your OS blocks the app, [run it from source](#run-from-source).
 
 ### Open a project
 
 Select **Add** beside Projects and choose a folder you trust. Pick **default** to use the CLI’s usual home directory, or choose **Add account** to create a named profile. For a new profile, choose **Sign in** and follow the CLI prompts.
 
-Select **Open terminal**. Check the account in the CLI before starting paid work. A profile name is a local label. Shellroost remembers the last profile you launched in each folder.
+Select **Open terminal**. Check the account in the CLI before starting paid work. A profile name is a local label. Shellroost remembers the last profile you launched in each folder. When you reopen the app, it selects your last project without starting a session.
 
 - Press **Ctrl+K** or **Cmd+K** to search by project name or path. Press **Enter** to select the first match.
-- Select a running terminal in the sidebar to bring it forward.
+- Select a running terminal in the sidebar to bring it forward. If two projects share a name, the list includes their parent folders.
 - Choose **Forget folder** to remove a local entry and its saved selection. This leaves your files and running sessions alone.
 
 ### If a CLI is missing

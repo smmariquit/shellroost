@@ -111,20 +111,29 @@ async function run(account, login) {
   const project = dir
   const result = await cs.desk('run', { ...account, dir: project, login })
   if (result.error) notice(result.error, true)
-  else if (!login) localStorage.setItem(project, JSON.stringify(account))
+  else if (!login) {
+    localStorage.setItem(project, JSON.stringify(account))
+    localStorage.setItem('lastProject', project)
+  }
 }
 
 async function update(action, key) {
   const result = await cs.desk(action, key)
   if (result.canceled) return
   if (result.error) return notice(result.error, true)
-  if (action === 'forget') localStorage.removeItem(key)
+  if (action === 'forget') {
+    localStorage.removeItem(key)
+    if (localStorage.getItem('lastProject') === key) localStorage.removeItem('lastProject')
+  }
   state = result
   $('#warning').textContent = state.warning
   $('#warning').hidden = !state.warning
   $('#search').value = ''
   sessions(state.sessions)
-  select(state.selected || (new Map(state.projects).has(dir) ? dir : state.projects[0]?.[0]))
+  const preferred = dir || localStorage.getItem('lastProject')
+  select(
+    state.selected || (new Map(state.projects).has(preferred) ? preferred : state.projects[0]?.[0]),
+  )
 }
 
 $('#run').onclick = () => run(choice, false)
