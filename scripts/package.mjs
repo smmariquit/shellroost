@@ -1,5 +1,12 @@
 import { packager } from '@electron/packager'
-import { chmodSync, existsSync } from 'node:fs'
+import {
+  FuseVersion,
+  FuseV1Options,
+  FuseState,
+  flipFuses,
+  getCurrentFuseWire,
+} from '@electron/fuses'
+import assert from 'node:assert/strict'
 import path from 'node:path'
 
 const target = process.platform + '-' + process.arch
@@ -23,12 +30,7 @@ const files = new Set([
   'node_modules',
 ])
 
-if (process.platform === 'darwin') {
-  const helper = path.join('node_modules/node-pty/prebuilds', target, 'spawn-helper')
-  if (existsSync(helper)) chmodSync(helper, 0o755)
-}
-
-await packager({
+const [output] = await packager({
   dir: '.',
   name: 'Shellroost',
   appBundleId: 'com.github.smmariquit.shellroost',
@@ -40,7 +42,7 @@ await packager({
     const name = file.slice(1)
     if (files.has(name)) return false
     if (name.startsWith('icons/')) return !/\.(png|svg)$|\/LICENSE$/.test(name)
-    if (!name.startsWith('node_modules/')) return true
+    if (!name.startsWith('node_modules/') || name === 'node_modules/.package-lock.json') return true
     if (name.startsWith('node_modules/node-pty/prebuilds/'))
       return name.split('/')[3] !== target || name.endsWith('.pdb')
     return (
@@ -49,3 +51,21 @@ await packager({
     )
   },
 })
+
+const extension = { darwin: '.app', win32: '.exe', linux: '' }[process.platform]
+const binary = path.join(output, 'Shellroost' + extension)
+const settings = {
+  [FuseV1Options.RunAsNode]: false,
+  [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+  [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  [FuseV1Options.OnlyLoadAppFromAsar]: true,
+  [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: process.platform !== 'linux',
+}
+await flipFuses(binary, {
+  version: FuseVersion.V1,
+  resetAdHocDarwinSignature: process.platform === 'darwin',
+  ...settings,
+})
+const actual = await getCurrentFuseWire(binary)
+for (const [key, enabled] of Object.entries(settings))
+  assert.equal(actual[key], enabled ? FuseState.ENABLE : FuseState.DISABLE, FuseV1Options[key])

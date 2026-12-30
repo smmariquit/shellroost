@@ -1,6 +1,6 @@
 {
   "name": "shellroost",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -9,9 +9,12 @@
     "package": "node scripts/package.mjs",
     "smoke": "electron scripts/smoke.cjs",
     "check": "prettier --check . && node --test",
-    "smoke:package": "electron scripts/smoke.cjs --packaged"
+    "smoke:package": "electron scripts/smoke.cjs --packaged",
+    "postinstall": "node scripts/prepare-pty.cjs",
+    "smoke:launch": "node scripts/launch.cjs"
   },
   "devDependencies": {
+    "@electron/fuses": "^2.1.3",
     "@electron/packager": "^20.3.1",
     "electron": "^45.8.2",
     "prettier": "^3.10.3"

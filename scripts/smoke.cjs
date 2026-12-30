@@ -24,13 +24,6 @@ process.env.PATH = tmp + path.delimiter + process.env.PATH
 const target = 'Shellroost-' + process.platform + '-' + process.arch
 const resources = process.platform === 'darwin' ? 'Shellroost.app/Contents/Resources' : 'resources'
 const packaged = path.resolve('dist', target, resources, 'app.asar')
-if (process.platform === 'darwin') {
-  const helper = path.resolve(
-    'node_modules/node-pty/prebuilds/darwin-' + process.arch,
-    'spawn-helper',
-  )
-  if (fs.existsSync(helper)) fs.chmodSync(helper, 0o755)
-}
 if (process.argv.includes('--packaged')) {
   for (const name of ['.env', 'CLAUDE.local.md', '.git', 'scripts', 'profiles.test.js'])
     assert.ok(!fs.existsSync(path.join(packaged, name)), name)
