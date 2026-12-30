@@ -1,0 +1,22 @@
+# Security
+
+## Report a problem privately
+
+Use [Report a vulnerability](https://github.com/smmariquit/shellroost/security/advisories/new). Give the release or commit along with the OS and CLI version. Include steps that reproduce the issue with a disposable profile. Describe what you expected and what happened.
+
+Omit credentials and sign-in URLs. Keep terminal transcripts and private paths out of reports. If you exposed a credential, revoke it with the provider.
+
+Fixes target the latest preview. Older previews don’t receive separate patches.
+
+## What a profile protects
+
+Shellroost selects a CLI configuration directory for each process. A session runs with your OS permissions. Use separate OS accounts or isolated environments if projects must stay private from each other.
+
+- Open trusted folders only. Agents may run commands based on project instructions.
+- Check the CLI path and the signed-in identity before working. Shellroost looks for executables in absolute PATH entries, then in common installation folders. Keep those directories under trusted control.
+- The launcher strips variables prefixed with `CODEX_` or `OPENAI_`. It also strips `CLAUDE_` and `ANTHROPIC_` variables along with selected runtime overrides. The CLI and its children can inherit unrelated service tokens.
+- Provider CLIs manage credentials and network traffic. Named Codex profiles request file storage. Protect your home directory and backups. Forgetting a project doesn’t sign you out or erase credentials.
+
+## Check a download
+
+Compare the downloaded archive with the checksum published on the same GitHub release. This detects a damaged or mismatched download. Anyone who can replace both files can also change the checksum. The desktop builds are unsigned.

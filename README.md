@@ -1,40 +1,54 @@
 # Shellroost
 
-Choose which Claude Code or Codex account to use for each project. Open work and personal terminals side by side without changing the default profile in your shell.
+[![Desktop tests and builds](https://github.com/smmariquit/shellroost/actions/workflows/build.yml/badge.svg)](https://github.com/smmariquit/shellroost/actions/workflows/build.yml)
 
-Shellroost is an early desktop prototype. Linux has a local smoke test. Windows and macOS builds need verification.
+Use a different Codex or Claude Code profile for each project. Keep a work terminal and a personal terminal open side by side without switching your shell’s default account.
 
-## Preview builds
+![Shellroost shows four projects and the work profile selected for Codex.](docs/dashboard.png)
 
-Download an archive for your OS from [Releases](https://github.com/smmariquit/shellroost/releases). Extract the whole archive before running Shellroost. The app uses your existing Claude Code or Codex CLI. These preview builds are unsigned. If your OS blocks the app, use the source instructions below.
+## Try the preview
 
-## Run locally
+Install [Codex](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart) first. Shellroost uses the CLI on your computer.
 
-Install Node.js 22.12 or later and at least one of the two CLIs. On Linux, building node-pty requires Python, make and a C++ compiler.
+1. Download the archive for your OS and CPU from [Releases](https://github.com/smmariquit/shellroost/releases). Choose `linux` for Linux, `darwin` for macOS or `win32` for Windows.
+2. Compare the archive’s SHA-256 hash with its entry in `SHA256SUMS`. On Linux use `sha256sum FILE`, on macOS use `shasum -a 256 FILE`, and in PowerShell use `Get-FileHash FILE`. Replace `FILE` with the archive name.
+3. Extract the whole archive and open Shellroost. The builds are unsigned. If your OS blocks the app, [run it from source](#run-from-source).
+
+### Open a project
+
+Select **Add** beside Projects and choose a folder you trust. Pick **default** to use the CLI’s usual home directory, or choose **Add account** to create a named profile. For a new profile, choose **Sign in** and follow the CLI prompts.
+
+Select **Open terminal**. Check the account in the CLI before starting paid work. A profile name is a local label. Shellroost remembers the last profile you launched in each folder.
+
+- Press **Ctrl+K** or **Cmd+K** to search by project name or path. Press **Enter** to select the first match.
+- Select a running terminal in the sidebar to bring it forward.
+- Choose **Forget folder** to remove a local entry and its saved selection. This leaves your files and running sessions alone.
+
+### If a CLI is missing
+
+Check that `codex --version` or `claude --version` works in a terminal. Restart Shellroost from that shell if your desktop uses a different PATH. Hover over an account to see the executable Shellroost found. Choose **Refresh** after installing a CLI or moving a profile.
+
+## Run from source
+
+Use Node.js 22.12 or later and npm. Linux builds need Python and a C++ toolchain with make.
 
 ```sh
+git clone https://github.com/smmariquit/shellroost.git
+cd shellroost
 npm ci
 npm start
 ```
 
-Choose a folder with the plus button. Add an account, choose **Sign in** on its row and follow the CLI prompts. Select the profile and open a terminal. Shellroost remembers the last profile you launched for that folder.
+## Local data
 
-## Account storage
+Codex uses `~/.codex` or `~/.codex-accounts/NAME`. Claude Code uses `~/.claude` or `~/.claude-accounts/NAME`. The CLIs handle sign-in. Named Codex profiles request file-based credential storage. Keep those folders private.
 
-The default profiles use ~/.codex and ~/.claude. Extra profiles use ~/.codex-accounts/NAME and ~/.claude-accounts/NAME. Sign-in runs in the provider CLI, which handles credential storage. Named Codex profiles use file storage. Keep these directories private. Profile names are local labels. Verify the actual account in the CLI before starting paid work.
+Shellroost saves folder paths in `folders.json` under Electron’s user data directory and remembers profile choices in local storage. It also reads `~/.config/cs/projects.tsv` if present. Each row starts with a label and a tab-separated absolute path or a path beginning with `~/`. Edit imported entries in that file and select **Refresh**.
 
-The app reads project paths from ~/.config/cs/projects.tsv when present. You can use it without cs. Added folder paths and profile preferences stay in the app’s local data. Profiles run as the same OS user and can access each other’s files. Use only trusted projects.
+All sessions have your OS user’s file permissions. Profiles can read each other’s files. See [Security](SECURITY.md) for the trust boundaries and private reporting instructions.
 
 ## Contribute
 
-Run `npm run check` for formatting and unit tests. Run `npm run smoke` on Linux with a display to check two concurrent terminals using a fake CLI. Use `npm run package` for a local build. The output goes in dist/.
+You can [test and package Shellroost](CONTRIBUTING.md) without a provider account.
 
-Keep changes small. Include a regression test for bug fixes and list the operating systems you tried. Never attach credentials, personal session logs or real profile directories to issues.
-
-Pull requests and pushes to main build on Linux, macOS and Windows. A version tag starting with v also creates a draft GitHub release after the jobs pass. Archives are unsigned. Review each build before publishing.
-
-## License
-
-Shellroost uses the MIT license. The provider CLIs are installed separately.
-
-The interface adapts [Shipbits Mono icons](https://github.com/cadornajansen/shipbits) for project folders, search, sign-in and terminal actions. Their [MIT notice](icons/LICENSE) is included.
+Shellroost uses the [MIT license](LICENSE). The interface adapts [Shipbits Mono](https://github.com/cadornajansen/shipbits) icons under their [MIT license](icons/LICENSE).

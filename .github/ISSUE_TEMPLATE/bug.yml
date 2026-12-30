@@ -1,0 +1,26 @@
+name: Bug report
+description: Tell us how to reproduce a problem with Shellroost.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Report security issues privately](https://github.com/smmariquit/shellroost/security/advisories/new).
+        Remove credentials, sign-in links, terminal logs and private paths before posting.
+  - type: input
+    id: environment
+    attributes:
+      label: Which Shellroost version, OS, CPU and CLI version did you use?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the problem with a sample project?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
