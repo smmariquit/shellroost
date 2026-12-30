@@ -91,6 +91,10 @@ async function smoke() {
     await until(() =>
       js(`document.querySelector('[aria-pressed=true]')?.innerText.includes('${name}')`),
     )
+    if (name === 'personal') {
+      await js("document.querySelector('#lock').click()")
+      await until(() => js("lock?.name === 'personal'"))
+    }
     await js("document.querySelector('#run').click()")
     await until(() => lines(log).some((line) => line.endsWith(name)))
   }
@@ -122,16 +126,40 @@ async function smoke() {
   }
   await until(() => js("document.querySelector('#running').hidden"))
   assert.equal(await js("localStorage.getItem('lastProject')"), project)
+  assert.equal(await js("document.querySelector('article button').disabled"), true)
+  assert.match(
+    (await js("cs.desk('run', {dir,agent:'codex',name:'work',login:false})")).error,
+    /locked/,
+  )
+  assert.equal(lines(log).length, 2)
+  await js("localStorage.setItem(dir, JSON.stringify({agent:'codex', name:'work'}))")
   const loaded = new Promise((resolve) => w.once('did-finish-load', resolve))
   w.reload()
   await loaded
   await until(() => js("choice?.name === 'personal'"))
   assert.equal(await js('dir'), project)
+  assert.equal(await js('lock.name'), 'personal')
+  const profilePath = path.join(tmp, '.codex-accounts', 'personal')
+  fs.renameSync(profilePath, profilePath + '.moved')
+  await js("document.querySelector('#refresh').click()")
+  await until(() => js("!choice && document.querySelector('#run').disabled"))
+  assert.match(await js("document.querySelector('#notice').textContent"), /Restore/)
+  await js("document.querySelector('#lock').click()")
+  await until(() => js("!lock && choice?.name === 'work'"))
   dialog.showOpenDialog = async () => ({ filePaths: [tmp] })
   await js("document.querySelector('#folder').click()")
   await until(() => js("!document.querySelector('#forget').hidden"))
   await js("window.confirm = () => true; document.querySelector('#forget').click()")
   await until(() => js("document.querySelector('#forget').hidden"))
+  const lockFile = path.join(tmp, 'profile-locks.json')
+  fs.writeFileSync(lockFile, '{')
+  await js("document.querySelector('#refresh').click()")
+  await until(() => js("state.lockError && document.querySelector('#run').disabled"))
+  assert.match(
+    (await js("cs.desk('run', {dir,agent:'codex',name:'default',login:false})")).error,
+    /Repair/,
+  )
+  assert.equal(fs.readFileSync(lockFile, 'utf8'), '{')
   assert.ok(fs.existsSync(project))
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'folders.json'))), [])
   console.log(

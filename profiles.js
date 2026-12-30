@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-function profile(home, agent, name) {
+function validateProfile(agent, name) {
   if (
     !['codex', 'claude'].includes(agent) ||
     typeof name !== 'string' ||
@@ -12,13 +12,17 @@ function profile(home, agent, name) {
     throw Error(
       'Use 1 to 32 letters, numbers, underscores or hyphens. Start with a letter or number.',
     )
+}
+
+function profile(home, agent, name) {
+  validateProfile(agent, name)
   return name === 'default'
     ? path.join(home, '.' + agent)
     : path.join(home, '.' + agent + '-accounts', name)
 }
 
 function accounts(home, agent) {
-  profile(home, agent, 'default')
+  validateProfile(agent, 'default')
   const root = path.join(home, '.' + agent + '-accounts')
   const entries = fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }) : []
   return [
@@ -26,7 +30,7 @@ function accounts(home, agent) {
     ...entries
       .filter((e) => {
         try {
-          profile(home, agent, e.name)
+          validateProfile(agent, e.name)
         } catch {
           return false
         }
@@ -64,4 +68,4 @@ function launch(home, agent, name, login, base) {
   if (login) args.push(...(agent === 'codex' ? ['login'] : ['auth', 'login']))
   return { env, args }
 }
-module.exports = { profile, accounts, discover, launch }
+module.exports = { validateProfile, profile, accounts, discover, launch }

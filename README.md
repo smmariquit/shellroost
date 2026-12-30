@@ -2,9 +2,9 @@
 
 [![Desktop tests and builds](https://github.com/smmariquit/shellroost/actions/workflows/build.yml/badge.svg)](https://github.com/smmariquit/shellroost/actions/workflows/build.yml)
 
-Use a different Codex or Claude Code profile for each project. Keep a work terminal and a personal terminal open side by side without switching your shell’s default account.
+Choose a folder and open your installed Codex or Claude Code CLI in a terminal. Lock a work project to one profile while a personal project runs beside it. Your shell’s defaults stay the same.
 
-![Shellroost shows four projects and the work profile selected for Codex.](docs/dashboard.png)
+![Shellroost shows four projects with the selected folder locked to the Codex work profile.](docs/dashboard.png)
 
 ## Try the preview
 
@@ -31,6 +31,12 @@ Select **Open terminal**. Check the account in the CLI before starting paid work
 
 </details>
 
+### Keep a project on one profile
+
+Select an account and choose **Lock profile**. Shellroost will launch only that agent and profile for the selected folder. If the profile disappears, launches stop until you restore it or choose **Unlock profile**. Existing terminals keep running.
+
+The lock applies to the exact folder path in Shellroost. It doesn’t verify who signed in, control other apps or prevent access to files. A different login in the same profile can change the billed account.
+
 ### If a CLI is missing
 
 Check that `codex --version` or `claude --version` works in a terminal. Restart Shellroost from that shell if your desktop uses a different PATH. Hover over an account to see the executable Shellroost found. Choose **Refresh** after installing a CLI or moving a profile.
@@ -50,9 +56,13 @@ npm start
 
 Codex uses `~/.codex` or `~/.codex-accounts/NAME`. Claude Code uses `~/.claude` or `~/.claude-accounts/NAME`. The CLIs handle sign-in. Named Codex profiles request file-based credential storage. Keep those folders private.
 
-Shellroost saves folder paths in `folders.json` under Electron’s user data directory and remembers profile choices in local storage. It also reads `~/.config/cs/projects.tsv` if present. Each row starts with a label and a tab-separated absolute path or a path beginning with `~/`. Edit imported entries in that file and select **Refresh**.
+Shellroost saves folder paths in `folders.json` and optional locks in `profile-locks.json` under Electron’s user data directory and remembers profile choices in local storage. It also reads `~/.config/cs/projects.tsv` if present. Each row starts with a label and a tab-separated absolute path or a path beginning with `~/`. Edit imported entries in that file and select **Refresh**.
 
 All sessions have your OS user’s file permissions. Profiles can read each other’s files. See [Security](SECURITY.md) for the trust boundaries and private reporting instructions.
+
+## Alternatives
+
+[Compare account selection](docs/alternatives.md) across Shellroost and other coding tools. The notes cover shared history and folder rules, with links to the relevant source code.
 
 ## Contribute
 

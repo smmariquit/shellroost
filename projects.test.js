@@ -2,7 +2,14 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
-const { loadProjects, saveFolder, checkProject } = require('./projects')
+const {
+  loadProjects,
+  saveFolder,
+  checkProject,
+  readLocks,
+  setLock,
+  checkLock,
+} = require('./projects')
 
 function setup(t) {
   const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'projects-'))
@@ -71,4 +78,37 @@ test('matching parents fall back to distinct full folder paths', (t) => {
   for (const dir of dirs) saveFolder(file, dir, true)
   const { projects } = loadProjects(home, file)
   for (const dir of dirs) assert.equal(projects.get(dir), 'app (' + dir + ')')
+})
+
+test('a project lock requires the exact provider and profile until explicitly removed', (t) => {
+  const { home, file } = setup(t)
+  const work = { agent: 'codex', name: 'work' }
+  const other = path.join(home, 'other')
+  assert.equal(readLocks(file).size, 0)
+  setLock(file, home, work)
+  assert.deepEqual(readLocks(file).get(home), work)
+  checkLock(file, home, work)
+  checkLock(file, other, { agent: 'claude', name: 'work' })
+  assert.throws(() => checkLock(file, home, { agent: 'claude', name: 'work' }), /locked/)
+  assert.throws(() => checkLock(file, home, { agent: 'codex', name: 'default' }), /locked/)
+  assert.throws(() => setLock(file, home, { agent: 'codex', name: 'personal' }), /locked/)
+  setLock(file, home, null)
+  assert.equal(readLocks(file).size, 0)
+  checkLock(file, home, { agent: 'codex', name: 'default' })
+})
+
+test('invalid profile locks block project launches and keep the original data', (t) => {
+  const { home, file } = setup(t)
+  for (const text of [
+    '{',
+    'null',
+    '{}',
+    '[null]',
+    JSON.stringify([[home, { agent: 'other', name: 'bad' }]]),
+  ]) {
+    fs.writeFileSync(file, text)
+    assert.throws(() => checkLock(file, home, { agent: 'codex', name: 'work' }), /Repair/)
+    assert.throws(() => setLock(file, home, null), /Repair/)
+    assert.equal(fs.readFileSync(file, 'utf8'), text)
+  }
 })

@@ -1,5 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const { validateProfile } = require('./profiles')
 const { randomUUID } = require('node:crypto')
 
 function read(file) {
@@ -62,9 +63,13 @@ function saveFolder(file, dir, include) {
   const dirs = new Set(savedFolders(file))
   if (include) dirs.add(dir)
   else dirs.delete(dir)
+  writeList(file, dirs)
+}
+
+function writeList(file, entries) {
   const temp = file + '.' + randomUUID()
   try {
-    fs.writeFileSync(temp, JSON.stringify([...dirs]), { mode: 0o600, flag: 'wx' })
+    fs.writeFileSync(temp, JSON.stringify([...entries]), { mode: 0o600, flag: 'wx' })
     fs.renameSync(temp, file)
   } finally {
     fs.rmSync(temp, { force: true })
@@ -76,4 +81,43 @@ function checkProject(projects, dir) {
     throw Error('This folder is unavailable. Choose another project or add its new location.')
 }
 
-module.exports = { loadProjects, saveFolder, checkProject }
+function readLocks(file) {
+  const text = read(file)
+  if (text === undefined) return new Map()
+  try {
+    const entries = JSON.parse(text)
+    if (Array.isArray(entries)) {
+      const locks = new Map()
+      for (const entry of entries) {
+        if (!Array.isArray(entry) || entry.length !== 2) throw Error()
+        const [dir, { agent, name }] = entry
+        if (!validFolder(dir) || locks.has(dir)) throw Error()
+        validateProfile(agent, name)
+        locks.set(dir, { agent, name })
+      }
+      return locks
+    }
+  } catch {}
+  throw Error('Repair ' + file + ' before launching projects or changing profile locks.')
+}
+
+function setLock(file, dir, account) {
+  if (!validFolder(dir)) throw Error('Choose an absolute folder path.')
+  const locks = readLocks(file)
+  if (account === null) locks.delete(dir)
+  else {
+    if (locks.has(dir)) throw Error('This folder is already locked. Unlock it first.')
+    const { agent, name } = account
+    validateProfile(agent, name)
+    locks.set(dir, { agent, name })
+  }
+  writeList(file, locks)
+}
+
+function checkLock(file, dir, { agent, name }) {
+  const lock = readLocks(file).get(dir)
+  if (lock && (lock.agent !== agent || lock.name !== name))
+    throw Error('This folder is locked to ' + lock.agent + ' / ' + lock.name + '.')
+}
+
+module.exports = { loadProjects, saveFolder, checkProject, readLocks, setLock, checkLock }

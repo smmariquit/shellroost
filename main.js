@@ -3,11 +3,19 @@ const fs = require('node:fs')
 const path = require('node:path')
 const pty = require('node-pty')
 const { profile, accounts, discover, launch } = require('./profiles')
-const { loadProjects, saveFolder, checkProject } = require('./projects')
+const {
+  loadProjects,
+  saveFolder,
+  checkProject,
+  readLocks,
+  setLock,
+  checkLock,
+} = require('./projects')
 const { cliPath, command } = require('./cli')
 
 const home = app.getPath('home')
 const saved = path.join(app.getPath('userData'), 'folders.json')
+const lockFile = path.join(app.getPath('userData'), 'profile-locks.json')
 const sessions = new Map()
 let dashboard
 let library
@@ -54,10 +62,19 @@ function notify() {
 function state() {
   const codex = discover(home, 'codex')
   const claude = discover(home, 'claude')
+  let locks = []
+  let lockError
+  try {
+    locks = [...readLocks(lockFile)]
+  } catch (error) {
+    lockError = error.message
+  }
   return {
     projects: [...library.projects],
+    locks,
+    lockError,
     imported: [...library.imported],
-    warning: [library.warning, codex.warning, claude.warning].filter(Boolean).join(' '),
+    warning: [library.warning, lockError, codex.warning, claude.warning].filter(Boolean).join(' '),
     sessions: running(),
     codex: codex.names,
     claude: claude.names,
@@ -69,7 +86,10 @@ function state() {
 }
 
 function openTerminal({ agent, name, dir, login }) {
-  if (login !== true) checkProject(library.projects, dir)
+  if (login !== true) {
+    checkProject(library.projects, dir)
+    checkLock(lockFile, dir, { agent, name })
+  }
   const { env, args } = launch(home, agent, name, login, process.env)
   const bin = cliPath(home, agent, env)
   if (!bin) throw Error('Install ' + agent + ' and make sure it’s on your PATH.')
@@ -162,9 +182,21 @@ async function desk(event, action, data) {
         library = loadProjects(home, saved)
         return { ...state(), selected: dir }
       }
+      case 'lock': {
+        const { dir, agent, name } = data
+        checkProject(library.projects, dir)
+        if (!accounts(home, agent).includes(name)) throw Error('Select an existing profile.')
+        setLock(lockFile, dir, { agent, name })
+        return state()
+      }
+      case 'unlock':
+        if (!library.projects.has(data)) throw Error('Choose a project folder.')
+        setLock(lockFile, data, null)
+        return state()
       case 'forget':
         if (!library.projects.has(data) || library.imported.has(data))
           throw Error('Only locally added projects can be removed.')
+        if (readLocks(lockFile).has(data)) throw Error('Unlock the folder before forgetting it.')
         saveFolder(saved, data, false)
         library = loadProjects(home, saved)
         return state()

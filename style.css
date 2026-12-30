@@ -299,6 +299,7 @@ h1 {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+#lock,
 #folder,
 #add,
 #cancel,
@@ -313,6 +314,7 @@ h1 {
   white-space: nowrap;
   padding: 6px 15px;
 }
+#lock:hover,
 #folder:hover,
 #add:hover,
 #cancel:hover,
@@ -320,6 +322,12 @@ h1 {
 #refresh:hover {
   background-color: var(--surface);
   color: white;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 #find,
 .search-bar {

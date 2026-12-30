@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector)
 const labels = { codex: 'Codex', claude: 'Claude Code' }
-let state, dir, choice
+let state, dir, choice, lock
 function button(text, fn) {
   const b = document.createElement('button')
   b.textContent = text
@@ -52,10 +52,15 @@ function select(key) {
   $('h1').title = $('h1').textContent
   $('#path').title = dir || ''
   $('#forget').hidden = !dir || state.imported.includes(dir)
+  lock = new Map(state.locks).get(dir)
+  $('#forget').disabled = !!lock || !!state.lockError
+  $('#forget').title = lock
+    ? 'Unlock the profile before forgetting this folder.'
+    : 'Remove this project from the list'
   choice = null
   if (dir) {
     try {
-      const stored = JSON.parse(localStorage.getItem(dir))
+      const stored = lock || JSON.parse(localStorage.getItem(dir))
       if (
         stored &&
         Object.hasOwn(labels, stored.agent) &&
@@ -94,6 +99,7 @@ function accounts() {
       pick.title = bin || 'Install ' + agent + ' and select Refresh.'
       title.append(sub)
       pick.append(mark, title)
+      pick.disabled = !!lock && !active
       pick.setAttribute('aria-pressed', active)
       const login = button('Sign in', () => run({ agent, name }, true))
       login.setAttribute('aria-label', 'Sign in to ' + labels[agent] + ' ' + name)
@@ -102,9 +108,25 @@ function accounts() {
       list.append(row)
     }
   $('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
-  $('#run').disabled = !dir || !choice || !state.binaries[choice.agent]
-  if (choice && !state.binaries[choice.agent])
+  $('#lock').hidden = !!state.lockError || !dir || (!choice && !lock)
+  $('#lock').textContent = lock ? 'Unlock profile' : 'Lock profile'
+  $('#lock').title = lock
+    ? 'Allow any profile for this folder'
+    : 'Only launch this profile in this folder'
+  $('#run').disabled = !!state.lockError || !dir || !choice || !state.binaries[choice.agent]
+  if (state.lockError) notice('Repair the profile locks and select Refresh.', true)
+  else if (lock && !choice)
+    notice(
+      'Locked to ' +
+        labels[lock.agent] +
+        ' / ' +
+        lock.name +
+        '. Restore that profile or unlock this folder.',
+      true,
+    )
+  else if (choice && !state.binaries[choice.agent])
     notice('Install ' + labels[choice.agent] + ' on your PATH, then select Refresh.', true)
+  else if (lock) notice('Locked to ' + labels[lock.agent] + ' / ' + lock.name)
   else if (!dir) notice('Add a folder to open a terminal.')
   else notice(choice ? labels[choice.agent] + ' / ' + choice.name : 'Select an account to launch.')
 }
@@ -211,6 +233,16 @@ document.onkeydown = (event) => {
 }
 $('#folder').onclick = () => update('folder')
 $('#refresh').onclick = () => update('state')
+$('#lock').onclick = async () => {
+  $('#lock').disabled = true
+  try {
+    if (lock) await update('unlock', dir)
+    else await update('lock', { dir, ...choice })
+  } finally {
+    $('#lock').disabled = false
+    if ($('#lock').hidden) $('#add').focus()
+  }
+}
 $('#forget').onclick = () => {
   if (
     confirm(
@@ -241,9 +273,15 @@ $('form').onsubmit = async (e) => {
     return
   }
   state = result
-  choice = next
+  if (!lock) choice = next
   $('#account').close()
   $('#name').value = ''
+  if (lock) {
+    select(dir)
+    notice('Profile created. Unlock this folder to select another profile.')
+    $('#lock').focus()
+    return
+  }
   accounts()
   $('[aria-pressed=true]').focus()
   if (state.binaries[next.agent]) notice('Select Sign in to connect this profile.')

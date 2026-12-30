@@ -17,6 +17,12 @@ Shellroost selects a CLI configuration directory for each process. A session run
 - The launcher strips variables prefixed with `CODEX_` or `OPENAI_`. It also strips `CLAUDE_` and `ANTHROPIC_` variables along with selected runtime overrides. The CLI and its children can inherit unrelated service tokens.
 - Provider CLIs manage credentials and network traffic. Named Codex profiles request file storage. Protect your home directory and backups. Forgetting a project doesn’t sign you out or erase credentials.
 
+## Folder locks
+
+A folder lock checks the agent and local profile name before starting a project terminal. It applies only to the saved path. Aliases and subfolders have their own entries. Sign-in and existing sessions are unaffected. Someone with access to your OS account can change the file or the CLI credentials.
+
+If `profile-locks.json` becomes unreadable, restore a known good copy before retrying. Shellroost refuses project launches while the file is invalid. Removing it clears every lock.
+
 ## Check a download
 
 Compare the downloaded archive with the checksum published on the same GitHub release. This detects a damaged or mismatched download. Anyone who can replace both files can also change the checksum. The desktop builds are unsigned.
