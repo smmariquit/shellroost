@@ -1,0 +1,57 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const fs = require('node:fs')
+const { loadProjects, saveFolder, checkProject } = require('./projects')
+
+function setup(t) {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'projects-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  return { home, file: path.join(home, 'folders.json') }
+}
+
+test('saving and forgetting a folder only affects the local list', (t) => {
+  const { home, file } = setup(t)
+  const dir = path.join(home, 'project with spaces')
+  fs.mkdirSync(dir)
+  assert.equal(loadProjects(home, file).projects.size, 0)
+  saveFolder(file, dir, true)
+  saveFolder(file, dir, true)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), [dir])
+  if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  const { projects } = loadProjects(home, file)
+  assert.equal(projects.get(dir), 'project with spaces')
+  checkProject(projects, dir)
+  assert.throws(() => checkProject(projects, home), /unavailable/)
+  saveFolder(file, dir, false)
+  assert.equal(loadProjects(home, file).projects.size, 0)
+  assert.ok(fs.statSync(dir).isDirectory())
+})
+
+test('imported labels win and relative or commented entries are skipped', (t) => {
+  const { home, file } = setup(t)
+  const config = path.join(home, '.config', 'cs')
+  fs.mkdirSync(config, { recursive: true })
+  fs.writeFileSync(
+    path.join(config, 'projects.tsv'),
+    '#skip\t~/ignored\r\nbad\t./relative\r\napp\t~/src\t-\r\n',
+  )
+  const dir = path.join(home, 'src')
+  saveFolder(file, dir, true)
+  const { projects, imported } = loadProjects(home, file)
+  assert.deepEqual([...projects], [[dir, 'app']])
+  assert.ok(imported.has(dir))
+  assert.throws(() => checkProject(projects, dir), /unavailable/)
+})
+
+test('invalid saved data cannot block startup or be overwritten', (t) => {
+  const { home, file } = setup(t)
+  for (const text of ['', '[', '{}', '[null]', '["../relative"]', '["/a\\u0000b"]']) {
+    fs.writeFileSync(file, text)
+    const { warning, projects } = loadProjects(home, file)
+    assert.match(warning, /folders.json/)
+    assert.equal(projects.size, 0)
+    assert.throws(() => saveFolder(file, home, true), /Repair/)
+    assert.equal(fs.readFileSync(file, 'utf8'), text)
+  }
+})

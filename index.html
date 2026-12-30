@@ -1,22 +1,36 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+  />
   <title>Shellroost</title
   ><link rel="stylesheet" href="style.css" />
   <body>
     <aside>
-      <header><b aria-hidden="true">❯</b>Shellroost</header>
+      <header><img src="shellroost.svg" alt="" width="36" height="36" />Shellroost</header>
       <div class="row">
         <strong>Projects</strong
-        ><button id="folder" aria-label="Add project folder" title="Add project folder">＋</button>
+        ><button id="folder" aria-label="Add project folder" title="Add project folder">
+          ＋ Add
+        </button>
       </div>
       <input type="search" id="search" placeholder="Find a project" aria-label="Find a project" />
       <nav aria-label="Projects"></nav>
+      <div id="running" hidden>
+        <strong>Running terminals</strong>
+        <div id="sessions"></div>
+      </div>
+      <button id="refresh" title="Refresh projects, accounts and CLI paths">Refresh</button>
     </aside>
     <main>
-      <h1></h1>
+      <div class="row">
+        <h1></h1>
+        <button id="forget" hidden title="Remove this project from the list">Forget folder</button>
+      </div>
       <div id="path"></div>
+      <p id="warning" role="alert" hidden></p>
       <section>
         <div class="row">
           <h2>Accounts</h2>
@@ -26,19 +40,21 @@
       </section>
       <footer>
         <p id="notice" role="status"></p>
-        <button id="run">Open terminal</button>
+        <button id="run" disabled>Open terminal</button>
       </footer>
     </main>
-    <dialog>
+    <dialog aria-labelledby="dialog-title">
       <form>
-        <h2>Add account</h2>
+        <h2 id="dialog-title">Add account</h2>
         <label
           >Agent<select id="agent">
             <option value="codex">Codex</option>
             <option value="claude">Claude Code</option>
           </select></label
         >
-        <label>Profile name<input required maxlength="32" id="name" placeholder="work" /></label>
+        <label
+          >Profile name<input autofocus required maxlength="32" id="name" placeholder="work"
+        /></label>
         <p>Choose a local name. You’ll sign in through the agent’s CLI.</p>
         <p id="error" role="alert"></p>
         <div class="row">

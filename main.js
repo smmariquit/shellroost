@@ -1,15 +1,21 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron')
+const { app, BrowserWindow, dialog, session } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const pty = require('node-pty')
 const { profile, accounts, launch } = require('./profiles')
+const { loadProjects, saveFolder, checkProject } = require('./projects')
+const { cliPath, command } = require('./cli')
+
 const home = app.getPath('home')
-const projects = new Map()
+const saved = path.join(app.getPath('userData'), 'folders.json')
 const sessions = new Map()
 let dashboard
-function windowFor(file, title) {
+let library
+
+function windowFor(file, title, preload) {
   const win = new BrowserWindow({
     title,
+    icon: path.join(__dirname, 'icons', 'shellroost.png'),
     width: 1020,
     height: 700,
     minWidth: 760,
@@ -17,153 +23,194 @@ function windowFor(file, title) {
     backgroundColor: '#141918',
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, preload),
       sandbox: true,
       contextIsolation: true,
+      nodeIntegration: false,
     },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('will-frame-navigate', (event) => event.preventDefault())
+  win.webContents.on('will-attach-webview', (event) => event.preventDefault())
+  win.webContents.on('page-title-updated', (event) => event.preventDefault())
   win.loadFile(path.join(__dirname, file))
   return win
 }
+
+function focus(win) {
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function running() {
+  return [...sessions].map(([id, win]) => ({ id, title: win.getTitle() }))
+}
+
+function notify() {
+  if (!dashboard.isDestroyed()) dashboard.webContents.send('sessions', running())
+}
+
 function state() {
   return {
-    projects: [...projects],
+    projects: [...library.projects],
+    imported: [...library.imported],
+    warning: library.warning,
+    sessions: running(),
     codex: accounts(home, 'codex'),
     claude: accounts(home, 'claude'),
+    binaries: {
+      codex: cliPath(home, 'codex', { ...process.env }),
+      claude: cliPath(home, 'claude', { ...process.env }),
+    },
   }
 }
-app.whenReady().then(() => {
-  const file = path.join(home, '.config', 'cs', 'projects.tsv')
-  if (fs.existsSync(file))
-    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-      const [label, folder] = line.split('\t')
-      if (folder && label && !label.startsWith('#'))
-        projects.set(folder.startsWith('~/') ? path.join(home, folder.slice(2)) : folder, label)
+
+function openTerminal({ agent, name, dir, login }) {
+  if (login !== true) checkProject(library.projects, dir)
+  const { env, args } = launch(home, agent, name, login, process.env)
+  const bin = cliPath(home, agent, env)
+  if (!bin) throw Error('Install ' + agent + ' and make sure it’s on your PATH.')
+  const cmd = command(bin, args, env)
+  const title = agent + ' / ' + name + '  |  ' + (login ? 'Sign in' : library.projects.get(dir))
+  const win = windowFor('terminal.html', title, 'terminal-preload.js')
+  const contents = win.webContents
+  const id = contents.id
+  let proc
+  try {
+    proc = pty.spawn(cmd.file, cmd.args, {
+      cwd: login ? home : dir,
+      env,
+      cols: 90,
+      rows: 25,
+      name: 'xterm-256color',
+    })
+  } catch (error) {
+    win.destroy()
+    throw error
+  }
+  sessions.set(id, win)
+  notify()
+  let ready = false
+  let buffer = ''
+  contents.once('did-finish-load', () => {
+    ready = true
+    contents.send('output', buffer)
+    buffer = ''
+  })
+  const write = (s) => {
+    if (!ready) buffer = (buffer + s).slice(-1024 * 1024)
+    else if (!win.isDestroyed()) contents.send('output', s)
+  }
+  proc.onData(write)
+  proc.onExit(({ exitCode }) => {
+    sessions.delete(id)
+    notify()
+    write('\r\nProcess exited with code ' + exitCode + '.\r\n')
+  })
+  contents.ipc.on('input', (event, text) => {
+    if (
+      event.senderFrame === contents.mainFrame &&
+      sessions.has(id) &&
+      typeof text === 'string' &&
+      text.length <= 65536
+    )
+      proc.write(text)
+  })
+  contents.ipc.on('size', (event, cols, rows) => {
+    if (
+      event.senderFrame === contents.mainFrame &&
+      sessions.has(id) &&
+      [cols, rows].every((n) => Number.isInteger(n) && n > 0 && n < 2000)
+    )
+      proc.resize(cols, rows)
+  })
+  win.on('close', (event) => {
+    if (
+      sessions.has(id) &&
+      dialog.showMessageBoxSync(win, {
+        message: 'Stop this session?',
+        buttons: ['Keep running', 'Stop'],
+        cancelId: 0,
+      }) !== 1
+    )
+      event.preventDefault()
+  })
+  win.on('closed', () => {
+    if (sessions.delete(id)) {
+      proc.kill()
+      notify()
     }
-  const saved = path.join(app.getPath('userData'), 'folders.json')
-  if (fs.existsSync(saved))
-    for (const dir of JSON.parse(fs.readFileSync(saved, 'utf8')))
-      if (!projects.has(dir)) projects.set(dir, path.basename(dir))
-  ipcMain.handle('desk', async (e, action, data) => {
-    if (e.sender !== dashboard.webContents) throw Error('Invalid window.')
-    try {
-      if (action === 'folder') {
+  })
+}
+
+async function desk(event, action, data) {
+  if (event.senderFrame !== dashboard.webContents.mainFrame) throw Error('Invalid window.')
+  try {
+    switch (action) {
+      case 'state':
+        library = loadProjects(home, saved)
+        return state()
+      case 'folder': {
         const {
           filePaths: [dir],
         } = await dialog.showOpenDialog(dashboard, { properties: ['openDirectory'] })
-        if (dir) {
-          if (!projects.has(dir)) projects.set(dir, path.basename(dir) || dir)
-          const dirs = fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, 'utf8')) : []
-          fs.writeFileSync(saved, JSON.stringify([...new Set([...dirs, dir])]), { mode: 0o600 })
-          return { ...state(), selected: dir }
-        }
+        if (!dir) return { canceled: true }
+        if (!library.projects.has(dir)) saveFolder(saved, dir, true)
+        library = loadProjects(home, saved)
+        return { ...state(), selected: dir }
       }
-      if (action === 'add') {
+      case 'forget':
+        if (!library.projects.has(data) || library.imported.has(data))
+          throw Error('Only locally added projects can be removed.')
+        saveFolder(saved, data, false)
+        library = loadProjects(home, saved)
+        return state()
+      case 'add': {
         const { agent, name } = data
         const dir = profile(home, agent, name)
-        if (
-          name === 'default' ||
-          accounts(home, agent).some((n) => n.toLowerCase() === name.toLowerCase())
-        )
+        if (accounts(home, agent).some((n) => n.toLowerCase() === name.toLowerCase()))
           throw Error('That profile already exists.')
         fs.mkdirSync(path.dirname(dir), { recursive: true, mode: 0o700 })
         fs.mkdirSync(dir, { mode: 0o700 })
+        return state()
       }
-      if (action === 'run') {
-        const { agent, name, dir, login } = data
-        if (!login && (!projects.has(dir) || !fs.statSync(dir).isDirectory()))
-          throw Error('Choose a project folder.')
-        const { env, args } = launch(home, agent, name, login, process.env)
-        const key =
-          process.platform === 'win32'
-            ? Object.keys(env).find((k) => k.toLowerCase() === 'path') || 'Path'
-            : 'PATH'
-        env[key] = [
-          env[key],
-          path.join(home, '.local', 'bin'),
-          '/usr/local/bin',
-          '/opt/homebrew/bin',
-        ]
-          .filter(Boolean)
-          .join(path.delimiter)
-        const windows = process.platform === 'win32'
-        const ext = windows ? ['.exe', '.cmd'] : ['']
-        const bin = env[key]
-          .split(path.delimiter)
-          .filter(path.isAbsolute)
-          .flatMap((d) => ext.map((x) => path.join(d, agent + x)))
-          .find((f) => {
-            try {
-              fs.accessSync(f, fs.constants.X_OK)
-              return fs.statSync(f).isFile()
-            } catch {
-              return false
-            }
-          })
-        if (!bin) throw Error('Install ' + agent + ' and make sure it’s on your PATH.')
-        const cmd = bin.endsWith('.cmd')
-        const proc = pty.spawn(
-          cmd ? 'cmd.exe' : bin,
-          cmd ? ['/d', '/s', '/c', '""' + bin + '" ' + args.join(' ') + '"'] : args,
-          { cwd: login ? home : dir, env, cols: 90, rows: 25, name: 'xterm-256color' },
-        )
-        const win = windowFor(
-          'terminal.html',
-          agent + ' / ' + name + '  •  ' + (login ? 'Sign in' : projects.get(dir)),
-        )
-        const id = win.webContents.id
-        sessions.set(id, proc)
-        let ready = false,
-          buffer = ''
-        win.webContents.once('did-finish-load', () => {
-          ready = true
-          win.webContents.send('output', buffer)
-          buffer = ''
-        })
-        const write = (s) => {
-          if (!ready) buffer += s
-          else if (!win.isDestroyed()) win.webContents.send('output', s)
-        }
-        proc.onData(write)
-        proc.onExit(({ exitCode }) => {
-          sessions.delete(id)
-          write('\r\nProcess exited with code ' + exitCode + '.\r\n')
-        })
-        win.on('close', (event) => {
-          if (
-            sessions.has(id) &&
-            dialog.showMessageBoxSync(win, {
-              message: 'Stop this session?',
-              buttons: ['Keep running', 'Stop'],
-              cancelId: 0,
-            }) !== 1
-          )
-            event.preventDefault()
-        })
-        win.on('closed', () => {
-          if (sessions.delete(id)) proc.kill()
-        })
+      case 'run':
+        openTerminal(data)
+        return {}
+      case 'focus':
+        if (!sessions.has(data)) throw Error('This session has ended.')
+        focus(sessions.get(data))
+        return {}
+      default:
+        throw Error('Unknown action.')
+    }
+  } catch (error) {
+    return { error: error.message }
+  }
+}
+
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => {
+    if (dashboard) focus(dashboard)
+  })
+  app.whenReady().then(() => {
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, reply) =>
+      reply(false),
+    )
+    session.defaultSession.setPermissionCheckHandler(() => false)
+    dashboard = windowFor('index.html', 'Shellroost', 'preload.js')
+    dashboard.webContents.ipc.handle('desk', desk)
+    dashboard.on('close', (event) => {
+      if (sessions.size) {
+        event.preventDefault()
+        dashboard.minimize()
       }
-      return state()
-    } catch (error) {
-      return { error: error.message }
-    }
+    })
+    app.on('activate', () => {
+      if (!dashboard.isDestroyed()) focus(dashboard)
+    })
   })
-  ipcMain.on('input', (e, s) => {
-    if (typeof s === 'string') sessions.get(e.sender.id)?.write(s)
-  })
-  ipcMain.on('size', (e, c, r) => {
-    if ([c, r].every((x) => Number.isInteger(x) && x > 0 && x < 2000))
-      sessions.get(e.sender.id)?.resize(c, r)
-  })
-  dashboard = windowFor('index.html', 'Shellroost')
-  dashboard.on('close', (e) => {
-    if (sessions.size) {
-      e.preventDefault()
-      dashboard.minimize()
-    }
-  })
-})
+}
 app.on('window-all-closed', () => app.quit())

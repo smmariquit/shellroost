@@ -18,6 +18,7 @@ function profile(home, agent, name) {
 }
 
 function accounts(home, agent) {
+  profile(home, agent, 'default')
   const root = path.join(home, '.' + agent + '-accounts')
   const entries = fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }) : []
   return [
@@ -37,11 +38,17 @@ function accounts(home, agent) {
 }
 
 function launch(home, agent, name, login, base) {
+  if (typeof login !== 'boolean') throw Error('Invalid launch request.')
   const dir = profile(home, agent, name)
   if (!accounts(home, agent).includes(name)) throw Error('Select an existing profile.')
   const env = { ...base }
   for (const key of Object.keys(env))
-    if (/^(CODEX_|CLAUDE_|ANTHROPIC_|OPENAI_|ELECTRON_|NODE_OPTIONS$)/i.test(key)) delete env[key]
+    if (
+      /^(CODEX_|CLAUDE_|CLAUDECODE$|ANTHROPIC_|OPENAI_|ELECTRON_|NODE_OPTIONS$|NODE_PATH$|LD_PRELOAD$|DYLD_INSERT_LIBRARIES$)/i.test(
+        key,
+      )
+    )
+      delete env[key]
   env[agent === 'codex' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR'] = dir
   const args =
     agent === 'codex' && name !== 'default' ? ['-c', 'cli_auth_credentials_store="file"'] : []

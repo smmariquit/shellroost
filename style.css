@@ -88,8 +88,7 @@ select {
   display: block;
 }
 #folder {
-  padding: 2px 8px;
-  font-size: 19px;
+  flex-shrink: 0;
 }
 nav,
 section {
@@ -98,6 +97,7 @@ section {
 }
 nav {
   margin-top: 12px;
+  flex: 1;
   padding-bottom: 20px;
 }
 nav button {
@@ -124,7 +124,7 @@ h1 {
   font-size: 32px;
   letter-spacing: -0.035em;
   line-height: 1.2;
-  margin: 0 0 10px;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 #path {
@@ -241,18 +241,64 @@ select {
 .error {
   color: var(--warning);
 }
-header b {
-  font: 800 22px monospace;
-  background: var(--accent);
-  color: var(--inverse);
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 11px 11px 11px 2px;
-  box-shadow: -4px 4px #54816a;
+header img {
+  border-radius: 10px;
 }
-
+#folder,
+#forget,
+#refresh {
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 6px 10px;
+}
+#forget,
+#refresh {
+  color: var(--muted);
+  background: transparent;
+}
+#forget:hover,
+#refresh:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+#refresh {
+  margin: auto 0 16px;
+}
+#running {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin: 0 0 16px;
+  max-height: 34%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+#sessions button {
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+  padding: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#warning {
+  color: var(--warning);
+  overflow: auto;
+  max-height: 4em;
+}
+#path,
+h1 {
+  max-height: 2.8em;
+  overflow: auto;
+}
+#path {
+  user-select: all;
+}
+#search::placeholder {
+  color: var(--muted);
+}
+button:active:not(:disabled) {
+  filter: brightness(1.12);
+}
 #search,
 nav button,
 article button:last-child,

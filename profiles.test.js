@@ -45,3 +45,37 @@ test('profiles select distinct CLI homes and never change the parent environment
   assert.deepEqual(claude.args, ['auth', 'login'])
   assert.equal(claude.env.CLAUDE_CONFIG_DIR, path.join(home, '.claude'))
 })
+
+test('launch rejects malformed requests and clears inherited provider settings', (t) => {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'profiles-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  assert.throws(() => accounts(home, '../other'))
+  assert.throws(() => launch(home, 'codex', 'default', 'false', {}))
+  const env = {
+    PATH: 'bin',
+    CLAUDECODE: '1',
+    Claude_Code_Oauth_Token: 'dummy',
+    OPENAI_BASE_URL: 'dummy',
+    ANTHROPIC_API_KEY: 'dummy',
+    NODE_OPTIONS: 'dummy',
+    NODE_PATH: 'dummy',
+    LD_PRELOAD: 'dummy',
+    ELECTRON_RUN_AS_NODE: '1',
+  }
+  const result = launch(home, 'codex', 'default', false, env)
+  assert.deepEqual(result, {
+    args: [],
+    env: { PATH: 'bin', CODEX_HOME: path.join(home, '.codex') },
+  })
+})
+
+test('named accounts ignore files and links to other directories', (t) => {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'profiles-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  fs.mkdirSync(profile(home, 'claude', 'work'), { recursive: true })
+  fs.writeFileSync(profile(home, 'claude', 'file'), '')
+  fs.symlinkSync(profile(home, 'claude', 'work'), profile(home, 'claude', 'alias'), 'junction')
+  assert.deepEqual(accounts(home, 'claude'), ['default', 'work'])
+  assert.throws(() => launch(home, 'claude', 'alias', false, {}), /existing/)
+  assert.deepEqual(launch(home, 'claude', 'work', true, {}).args, ['auth', 'login'])
+})
