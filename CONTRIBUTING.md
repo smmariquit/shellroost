@@ -25,6 +25,10 @@ The packager writes to `dist/`. The second smoke test loads the packaged `app.as
 - `projects.js` reads project lists and saves local folder changes. Preserve unreadable files until the user can recover them.
 - `ui.js` drives the dashboard. `terminal.js` connects xterm to the terminal bridge. Render folder names and CLI output as text.
 
+## Interface
+
+Follow [Shipbits](https://github.com/cadornajansen/shipbits/tree/a30e304bd75baf7efec694c3e6d6b2f6c25a8428) for new controls. Shellroost adapts its Search Modal and dark theme to native HTML. Keep the lime accent for the primary action and selection. Use the variables in `style.css` and keep keyboard input independent of motion. Preserve [the upstream license](icons/LICENSE).
+
 ## Release a preview
 
 1. Update the package and lockfile version together with `npm version minor --no-git-tag-version` or use `patch` for a fix. Update the release notes.

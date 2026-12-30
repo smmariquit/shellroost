@@ -1,6 +1,6 @@
 const term = new Terminal({
   fontSize: 15,
-  theme: { background: '#141918', foreground: '#f6f7ef', cursor: '#b8f596' },
+  theme: { background: '#121212', foreground: '#fafafa', cursor: '#c6f796' },
 })
 const fit = new FitAddon.FitAddon()
 term.loadAddon(fit)

@@ -16,7 +16,15 @@
           ＋ Add
         </button>
       </div>
-      <input type="search" id="search" placeholder="Find a project" aria-label="Find a project" />
+      <button
+        id="find"
+        aria-haspopup="dialog"
+        aria-controls="finder"
+        aria-keyshortcuts="/ Control+K Meta+K"
+        disabled
+      >
+        Find a project <kbd>/</kbd>
+      </button>
       <nav aria-label="Projects"></nav>
       <div id="running" hidden>
         <strong>Running terminals</strong>
@@ -43,7 +51,7 @@
         <button id="run" disabled>Open terminal</button>
       </footer>
     </main>
-    <dialog aria-labelledby="dialog-title">
+    <dialog id="account" aria-labelledby="dialog-title">
       <form>
         <h2 id="dialog-title">Add account</h2>
         <label
@@ -53,7 +61,12 @@
           </select></label
         >
         <label
-          >Profile name<input autofocus required maxlength="32" id="name" placeholder="work"
+          >Profile name<input
+            required
+            maxlength="32"
+            id="name"
+            aria-describedby="error"
+            placeholder="work"
         /></label>
         <p>Choose a local name. You’ll sign in through the agent’s CLI.</p>
         <p id="error" role="alert"></p>
@@ -62,6 +75,25 @@
           ><button class="primary">Create profile</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="finder" aria-label="Find a project">
+      <div class="search-bar">
+        <input
+          id="search"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search projects…"
+          aria-label="Project name or path"
+          aria-expanded="true"
+          aria-controls="results"
+          aria-autocomplete="list"
+        />
+        <button id="dismiss" aria-label="Close search">Esc</button>
+      </div>
+      <p id="count" role="status"></p>
+      <div id="results" role="listbox" aria-label="Matching projects"></div>
     </dialog>
     <script src="ui.js"></script>
   </body>

@@ -20,9 +20,16 @@ Select **Add** beside Projects and choose a folder you trust. Pick **default** t
 
 Select **Open terminal**. Check the account in the CLI before starting paid work. A profile name is a local label. Shellroost remembers the last profile you launched in each folder. When you reopen the app, it selects your last project without starting a session.
 
-- Press **Ctrl+K** or **Cmd+K** to search by project name or path. Press **Enter** to select the first match.
+- Press **/** or **Ctrl+K** (**Cmd+K** on macOS) to search by name or path. Move with the arrow keys and press **Enter** to select a project.
 - Select a running terminal in the sidebar to bring it forward. If two projects share a name, the list includes their parent folders.
 - Choose **Forget folder** to remove a local entry and its saved selection. This leaves your files and running sessions alone.
+
+<details>
+<summary>Preview project search</summary>
+
+![The search dialog lists project names and paths with the first result selected.](docs/search.png)
+
+</details>
 
 ### If a CLI is missing
 
@@ -51,4 +58,4 @@ All sessions have your OS user’s file permissions. Profiles can read each othe
 
 You can [test and package Shellroost](CONTRIBUTING.md) without a provider account.
 
-Shellroost uses the [MIT license](LICENSE). The interface adapts [Shipbits Mono](https://github.com/cadornajansen/shipbits) icons under their [MIT license](icons/LICENSE).
+Shellroost uses the [MIT license](LICENSE). The interface adapts [Shipbits](https://github.com/cadornajansen/shipbits) controls and Mono icons under its [MIT license](icons/LICENSE).

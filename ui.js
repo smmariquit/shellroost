@@ -15,10 +15,8 @@ function notice(text, error = false) {
 
 function projects() {
   const nav = $('nav')
-  const query = $('#search').value.trim().toLowerCase()
   nav.replaceChildren()
   for (const [key, label] of state.projects) {
-    if (!label.toLowerCase().includes(query) && !key.toLowerCase().includes(query)) continue
     const b = button(label, () => {
       select(key)
       $('[aria-current=true]')?.focus()
@@ -28,7 +26,8 @@ function projects() {
     b.setAttribute('aria-current', key === dir)
     nav.append(b)
   }
-  if (!nav.childElementCount && query) nav.textContent = 'No projects match your search.'
+  $('#find').disabled = !state.projects.length
+  $('[aria-current=true]')?.scrollIntoView({ block: 'nearest' })
 }
 
 function sessions(running) {
@@ -50,6 +49,8 @@ function select(key) {
   $('h1').textContent = new Map(state.projects).get(dir) || 'Add your first project'
   $('#path').textContent =
     dir || 'Choose Add beside Projects, then select a folder on your computer.'
+  $('h1').title = $('h1').textContent
+  $('#path').title = dir || ''
   $('#forget').hidden = !dir || state.imported.includes(dir)
   choice = null
   if (dir) {
@@ -100,6 +101,7 @@ function accounts() {
       row.append(pick, login)
       list.append(row)
     }
+  $('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   $('#run').disabled = !dir || !choice || !state.binaries[choice.agent]
   if (choice && !state.binaries[choice.agent])
     notice('Install ' + labels[choice.agent] + ' on your PATH, then select Refresh.', true)
@@ -128,7 +130,6 @@ async function update(action, key) {
   state = result
   $('#warning').textContent = state.warning
   $('#warning').hidden = !state.warning
-  $('#search').value = ''
   sessions(state.sessions)
   const preferred = dir || localStorage.getItem('lastProject')
   select(
@@ -137,14 +138,75 @@ async function update(action, key) {
 }
 
 $('#run').onclick = () => run(choice, false)
-$('#search').oninput = projects
-$('#search').onkeydown = (event) => {
-  if (event.key === 'Enter') $('nav button')?.click()
+const finder = $('#finder')
+const search = $('#search')
+const results = $('#results')
+let active = 0
+
+function highlight(index) {
+  if (!results.childElementCount) return
+  results.children[active]?.setAttribute('aria-selected', 'false')
+  active = (index + results.childElementCount) % results.childElementCount
+  const item = results.children[active]
+  item.setAttribute('aria-selected', 'true')
+  search.setAttribute('aria-activedescendant', item.id)
+  item.scrollIntoView({ block: 'nearest' })
+}
+
+function matches() {
+  const query = search.value.trim().toLowerCase()
+  results.replaceChildren()
+  search.removeAttribute('aria-activedescendant')
+  for (const [key, label] of state.projects) {
+    if (!label.toLowerCase().includes(query) && !key.toLowerCase().includes(query)) continue
+    const item = document.createElement('div')
+    const index = results.childElementCount
+    item.id = 'project-' + index
+    item.setAttribute('role', 'option')
+    item.setAttribute('aria-selected', 'false')
+    item.title = key
+    item.textContent = label
+    const detail = document.createElement('small')
+    detail.textContent = key
+    item.append(detail)
+    item.onpointermove = () => {
+      if (index !== active) highlight(index)
+    }
+    item.onclick = () => {
+      finder.close()
+      select(key)
+      $('[aria-current=true]')?.focus()
+    }
+    results.append(item)
+  }
+  const n = results.childElementCount
+  $('#count').textContent = n
+    ? n + (n === 1 ? ' project' : ' projects')
+    : 'No projects match your search.'
+  highlight(0)
+}
+
+$('#find').onclick = () => {
+  search.value = ''
+  $('#find').focus()
+  finder.showModal()
+  matches()
+}
+$('#dismiss').onclick = () => finder.close()
+search.oninput = matches
+search.onkeydown = (event) => {
+  if (event.isComposing) return
+  if (event.key === 'Enter') results.children[active]?.click()
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    highlight(active + (event.key === 'ArrowDown' ? 1 : -1))
+  }
 }
 document.onkeydown = (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !$('dialog').open) {
+  if (event.isComposing || event.defaultPrevented || $('dialog[open]')) return
+  if (event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
     event.preventDefault()
-    $('#search').select()
+    $('#find').click()
   }
 }
 $('#folder').onclick = () => update('folder')
@@ -159,20 +221,28 @@ $('#forget').onclick = () => {
 }
 $('#add').onclick = () => {
   $('#error').textContent = ''
-  $('dialog').showModal()
+  $('#name').removeAttribute('aria-invalid')
+  $('#account').showModal()
+  $('#name').focus()
 }
-$('#cancel').onclick = () => $('dialog').close()
+$('#cancel').onclick = () => $('#account').close()
 $('form').onsubmit = async (e) => {
   e.preventDefault()
   const next = { agent: $('#agent').value, name: $('#name').value.trim() }
+  const submit = $('form .primary')
+  if (submit.disabled) return
+  submit.disabled = true
   const result = await cs.desk('add', next)
+  submit.disabled = false
   if (result.error) {
     $('#error').textContent = result.error
+    $('#name').setAttribute('aria-invalid', 'true')
+    $('#name').focus()
     return
   }
   state = result
   choice = next
-  $('dialog').close()
+  $('#account').close()
   $('#name').value = ''
   accounts()
   $('[aria-pressed=true]').focus()

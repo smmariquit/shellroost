@@ -1,0 +1,20 @@
+name: Feature request
+description: Describe a workflow that Shellroost could improve.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Use sample names and paths. Omit private account information.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What would you like Shellroost to do differently?
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Which OS or CLI does this affect?

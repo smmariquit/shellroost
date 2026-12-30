@@ -20,7 +20,7 @@ function windowFor(file, title, preload) {
     height: 700,
     minWidth: 760,
     minHeight: 540,
-    backgroundColor: '#141918',
+    backgroundColor: '#121212',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, preload),

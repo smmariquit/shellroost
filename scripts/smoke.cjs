@@ -62,11 +62,27 @@ async function smoke() {
   assert.match((await js("cs.desk('unknown')")).error, /Unknown/)
   await js("localStorage.setItem(dir, '{'); select(dir)")
   assert.equal(await js("document.querySelector('#run').disabled"), true)
-  await js(`const search = document.querySelector('#search')
+  await js("document.dispatchEvent(new KeyboardEvent('keydown', {key:'/'}))")
+  assert.equal(await js('document.activeElement === search'), true)
+  await js("search.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}))")
+  assert.equal(await js("search.getAttribute('aria-activedescendant')"), 'project-1')
+  await js("search.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}))")
+  assert.equal(await js("search.getAttribute('aria-activedescendant')"), 'project-0')
+  await js("search.value='no-match'; search.dispatchEvent(new Event('input'))")
+  assert.equal(await js("search.hasAttribute('aria-activedescendant')"), false)
+  await js(`
     search.value='WITH SPACES'
     search.dispatchEvent(new Event('input'))
     search.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'}))`)
   assert.equal(await js('dir'), project)
+  assert.equal(await js('finder.open'), false)
+  assert.equal(await js("document.activeElement.getAttribute('aria-current')"), 'true')
+  await js(`document.querySelector('#add').click()
+    document.querySelector('#name').value='../bad'
+    document.querySelector('form').requestSubmit()`)
+  await until(() => js("document.querySelector('#name').getAttribute('aria-invalid') === 'true'"))
+  assert.equal(await js('document.activeElement.value'), '../bad')
+  await js("document.querySelector('#cancel').click()")
   const log = path.join(project, 'log')
   for (const name of ['work', 'personal']) {
     await js(`document.querySelector('#add').click()
